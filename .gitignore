@@ -1,0 +1,13 @@
+# 下载测试产生的逐字稿/纪要/时间轴文件
+*.txt
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 编辑器 / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
