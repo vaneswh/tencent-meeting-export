@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         腾讯会议 纪要/时间轴/逐字稿 一键下载
 // @namespace    https://github.com/YOUR_GITHUB_USERNAME/tencent-meeting-transcript-downloader
-// @version      4.0.0
+// @version      4.1.0
 // @description  在腾讯会议云录制分享页一键导出纪要/时间轴/逐字稿为干净 txt;DOM+API双通道抓全文,自动去杂质,按时间排序
 // @author       YOUR_NAME
 // @license      MIT
@@ -107,10 +107,11 @@
   };
 
   // ============ 文本特征 ============
-  // 关键修复:时间戳同时认两段(00:00)和三段(1:02:30),否则1小时后全部漏抓
-  const isTS  = (s) => /^\d{1,2}:\d{2}(:\d{2})?$/.test((s || '').trim());
-  const isLTS = (s) => /^\d{1,2}:\d{2}:\d{2}$/.test((s || '').trim());
-  const isSpeaker = (s) => { const t = (s || '').trim(); return !!t && !isTS(t) && !isLTS(t) && t.length <= 12; };
+  // isTS 同时认两段(00:00)和三段(1:02:30),否则逐字稿1小时后全部漏抓
+  const isTS2 = (s) => /^\d{1,2}:\d{2}$/.test((s || '').trim());        // mm:ss
+  const isTS3 = (s) => /^\d{1,2}:\d{2}:\d{2}$/.test((s || '').trim());  // h:mm:ss
+  const isTS  = (s) => isTS2(s) || isTS3(s);
+  const isSpeaker = (s) => { const t = (s || '').trim(); return !!t && !isTS(t) && t.length <= 12; };
   const tsSec = (ts) => { const p = ts.split(':').map(Number); return p.length === 3 ? p[0]*3600+p[1]*60+p[2] : p[0]*60+p[1]; };
   function normalizeTs(t) {
     if (t == null) return '';
@@ -146,6 +147,9 @@
   }
 
   // ============ 定位内容面板(最内层 + 按类型) ============
+  // 用"发言人+时间戳"三元组数(triplets)区分三类:
+  //   逐字稿 = 三元组多(每条都"发言人 紧跟 时间戳"); 时间轴/纪要 = 无此配对
+  // (不能再用时间戳段数区分——v4 让 isTS 认三段后,时间轴的 00:00:00 也会被算进 ts)
   function findPanel(type) {
     const cands = [];
     document.querySelectorAll('*').forEach((el) => {
@@ -156,15 +160,20 @@
       const lines = (el.innerText || '').split('\n');
       const n = lines.filter((l) => l.trim()).length;
       if (n < 2) return;
-      cands.push({ el, n, ts: lines.filter(isTS).length, lts: lines.filter(isLTS).length });
+      let ts = 0, triplets = 0;
+      for (let i = 0; i < lines.length; i++) {
+        if (isTS(lines[i])) ts++;
+        if (isSpeaker(lines[i]) && i + 1 < lines.length && isTS(lines[i + 1])) triplets++;
+      }
+      cands.push({ el, n, ts, triplets });
     });
     if (!cands.length) return null;
     let pool = cands.filter(({ el }) => !cands.some(({ el: o }) => o !== el && el.contains(o)));
     if (!pool.length) pool = cands;
     let f;
-    if (type === '逐字稿')   f = pool.filter((c) => c.ts  >= 3).sort((a, b) => b.ts  - a.ts);
-    else if (type === '时间轴') f = pool.filter((c) => c.lts >= 2 && c.ts < 3).sort((a, b) => b.lts - a.lts);
-    else                     f = pool.filter((c) => c.ts  < 3).sort((a, b) => b.n - a.n);
+    if (type === '逐字稿')   f = pool.filter((c) => c.triplets >= 2).sort((a, b) => b.triplets - a.triplets);
+    else if (type === '时间轴') f = pool.filter((c) => c.ts >= 2 && c.triplets < 2).sort((a, b) => b.ts - a.ts);
+    else                     f = pool.filter((c) => c.triplets < 2 && c.ts < 2).sort((a, b) => b.n - a.n);
     return (f[0] || pool.slice().sort((a, b) => b.n - a.n)[0]).el;
   }
 
