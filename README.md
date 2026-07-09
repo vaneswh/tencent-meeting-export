@@ -18,15 +18,15 @@
 
 安装后打开云录制分享页，右上角会出现两个按钮：
 
-![插件按钮](docs/buttons.png)
+<img src="docs/buttons.png" width="60%" alt="插件按钮">
 
 腾讯会议自带的「纪要 / 时间轴 / 逐字稿」三个标签页（脚本要抓取的内容）：
 
-![会议界面](docs/meeting-ui.png)
+<img src="docs/meeting-ui.png" width="60%" alt="会议界面">
 
 点击「下载全部」后，导出的三个干净 txt 文件：
 
-![导出的 txt](docs/txt-result.png)
+<img src="docs/txt-result.png" width="60%" alt="导出的 txt">
 
 ## 📀 安装
 
