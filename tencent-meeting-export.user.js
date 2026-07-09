@@ -1,17 +1,17 @@
 // ==UserScript==
 // @name         腾讯会议录制文件链接 纪要/时间轴/逐字稿 一键下载
-// @namespace    https://github.com/YOUR_GITHUB_USERNAME/tencent-meeting-transcript-downloader
+// @namespace    https://github.com/guohuan78/tencent-meeting-export
 // @version      4.1.0
 // @description  在腾讯会议云录制分享页一键导出纪要/时间轴/逐字稿为干净 txt;DOM+API双通道抓全文,自动去杂质,按时间排序
-// @author       YOUR_NAME
+// @author       Huan Guo
 // @license      MIT
 // @match        *://meeting.tencent.com/cw/*
 // @run-at       document-idle
 // @grant        none
-// @homepageURL  https://github.com/YOUR_GITHUB_USERNAME/tencent-meeting-transcript-downloader
-// @supportURL   https://github.com/YOUR_GITHUB_USERNAME/tencent-meeting-transcript-downloader/issues
-// @updateURL    https://github.com/YOUR_GITHUB_USERNAME/tencent-meeting-transcript-downloader/raw/main/tencent-meeting-transcript.user.js
-// @downloadURL  https://github.com/YOUR_GITHUB_USERNAME/tencent-meeting-transcript-downloader/raw/main/tencent-meeting-transcript.user.js
+// @homepageURL  https://github.com/guohuan78/tencent-meeting-export
+// @supportURL   https://github.com/guohuan78/tencent-meeting-export/issues
+// @updateURL    https://github.com/guohuan78/tencent-meeting-export/raw/main/tencent-meeting-export.user.js
+// @downloadURL  https://github.com/guohuan78/tencent-meeting-export/raw/main/tencent-meeting-export.user.js
 // ==/UserScript==
 (function () {
   'use strict';

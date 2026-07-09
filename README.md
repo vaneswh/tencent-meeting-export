@@ -26,14 +26,14 @@
 点这个链接，Tampermonkey 会自动识别并弹出安装：
 
 ```
-https://github.com/YOUR_GITHUB_USERNAME/tencent-meeting-transcript-downloader/raw/main/tencent-meeting-transcript.user.js
+https://github.com/guohuan78/tencent-meeting-export/raw/main/tencent-meeting-export.user.js
 ```
 
 ### 方式二：手动安装
 
 1. 浏览器安装 [Tampermonkey](https://www.tampermonkey.net/) 扩展（Chrome / Edge / Firefox 均可）
 2. 点击扩展图标 →「创建新脚本」
-3. 全选删除默认内容，把 [`tencent-meeting-transcript.user.js`](./tencent-meeting-transcript.user.js) 的全部内容粘贴进去
+3. 全选删除默认内容，把 [`tencent-meeting-export.user.js`](./tencent-meeting-export.user.js) 的全部内容粘贴进去
 4. `Ctrl + S` 保存
 
 ## 🚀 使用
