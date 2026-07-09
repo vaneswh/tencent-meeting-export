@@ -21,9 +21,11 @@
 
 ## 📀 安装
 
-### 方式一：一键安装（推荐，push 到 GitHub 后可用）
+### 方式一：一键安装（推荐）
 
-点这个链接，Tampermonkey 会自动识别并弹出安装：
+复制下方链接在浏览器中打开，Tampermonkey 会自动识别并弹出安装：
+
+👉 [一键安装脚本](https://github.com/guohuan78/tencent-meeting-export/raw/main/tencent-meeting-export.user.js)
 
 ```
 https://github.com/guohuan78/tencent-meeting-export/raw/main/tencent-meeting-export.user.js
