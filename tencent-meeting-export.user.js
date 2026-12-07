@@ -1,22 +1,23 @@
 // ==UserScript==
 // @name         腾讯会议录制文件链接 纪要/时间轴/逐字稿 一键下载
-// @namespace    https://github.com/guohuan78/tencent-meeting-export
-// @version      4.1.0
+// @namespace    https://github.com/vaneswh/tencent-meeting-export
+// @version      4.2.1
 // @description  在腾讯会议云录制分享页一键导出纪要/时间轴/逐字稿为干净 txt;DOM+API双通道抓全文,自动去杂质,按时间排序
-// @author       Huan Guo
+// @author       Huan Guo; modified by vaneswh
 // @license      MIT
 // @match        *://meeting.tencent.com/cw/*
 // @run-at       document-idle
 // @grant        none
-// @homepageURL  https://github.com/guohuan78/tencent-meeting-export
-// @supportURL   https://github.com/guohuan78/tencent-meeting-export/issues
-// @updateURL    https://github.com/guohuan78/tencent-meeting-export/raw/main/tencent-meeting-export.user.js
-// @downloadURL  https://github.com/guohuan78/tencent-meeting-export/raw/main/tencent-meeting-export.user.js
+// @homepageURL  https://github.com/vaneswh/tencent-meeting-export
+// @supportURL   https://github.com/vaneswh/tencent-meeting-export/issues
+// @updateURL    https://raw.githubusercontent.com/vaneswh/tencent-meeting-export/main/tencent-meeting-export.user.js
+// @downloadURL  https://raw.githubusercontent.com/vaneswh/tencent-meeting-export/main/tencent-meeting-export.user.js
 // ==/UserScript==
 (function () {
   'use strict';
-  if (window.__tmDlV4) return;
-  window.__tmDlV4 = true;
+  const toolbarId = 'tencent-meeting-export-toolbar';
+  if (document.getElementById(toolbarId)) return;
+  console.info('[腾讯会议下载器 4.2.1] 开始初始化');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ============ API 网络捕获层(启动即 hook,按需开关) ============
@@ -27,6 +28,12 @@
   const SPK_KEYS  = ['speaker','spk','speakername','startspeaker','username','name','role','who'];
 
   function extractSentences(data) {
+    if (Array.isArray(data?.minutes?.paragraphs)) {
+      return data.minutes.paragraphs.map(p => ({
+        sp: p.speaker?.user_name || '', time: Number(p.start_time) / 1000,
+        body: (p.sentences || []).map(s => (s.words || []).map(w => w.text || '').join('')).join(''),
+      })).filter(p => p.body);
+    }
     const out = [];
     const walk = (node) => {
       if (Array.isArray(node)) {
@@ -54,6 +61,10 @@
     return out;
   }
   function tryCapture(url, text) {
+    try {
+      const u = new URL(url, location.href);
+      if (u.origin === location.origin && u.pathname.endsWith('/minutes/detail')) latestMinutesUrl = u;
+    } catch (_) {}
     if (!captureEnabled) return;
     let data; try { data = JSON.parse(text); } catch (e) { return; }
     const sents = extractSentences(data);
@@ -64,7 +75,71 @@
     }
     console.log(`[API捕获] ${url}  +${sents.length} 句  (累计 ${apiSentences.size})`);
   }
+  let latestMinutesUrl = null;
+
+  // Next.js Flight contains serverData even when the transcript tab has not loaded.
+  function pageRecordingData() {
+    const find = node => {
+      if (!node || typeof node !== 'object') return null;
+      if (node.serverData?.meeting_info && node.serverData?.recordings) return node.serverData;
+      for (const value of Object.values(node)) { const hit = find(value); if (hit) return hit; }
+      return null;
+    };
+    for (const script of document.querySelectorAll('script')) {
+      const text = script.textContent || '';
+      const marker = 'self.__next_f.push(';
+      if (!text.startsWith(marker)) continue;
+      try {
+        const chunk = JSON.parse(text.slice(marker.length, text.lastIndexOf(')')))[1];
+        if (typeof chunk !== 'string') continue;
+        for (const line of chunk.split('\n')) {
+          try { const hit = find(JSON.parse(line.slice(line.indexOf(':') + 1))); if (hit) return hit; } catch (_) {}
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async function fetchTranscript() {
+    let url;
+    if (latestMinutesUrl) url = new URL(latestMinutesUrl.href);
+    else {
+      const data = pageRecordingData();
+      if (!data || data.recordings.length !== 1) throw new Error('请先打开所需录制的逐字稿标签，等待文字出现后重试。');
+      url = new URL('/wemeet-cloudrecording-webapi/v1/minutes/detail', location.origin);
+      const share = new URLSearchParams(data.short_url_info?.long_url || location.search);
+      const values = {id: share.get('id') || '', meeting_id: data.meeting_info.meeting_id,
+        recording_id: data.recordings[0].id, lang: 'zh', minutes_version: '2',
+        support_ai_pro: '1', return_blank_paragraph: 'true'};
+      for (const [k,v] of Object.entries(values)) url.searchParams.set(k,v);
+    }
+    url.searchParams.delete('pid');
+    url.searchParams.set('start_pid','0');
+    url.searchParams.set('limit','10000');
+    const paragraphs = new Map();
+    for (let page = 0; page < 1000; page++) {
+      const response = await fetch(url.href, {credentials:'same-origin', signal:AbortSignal.timeout(30000)});
+      if (!response.ok) throw new Error(`逐字稿请求失败：HTTP ${response.status}`);
+      const data = await response.json();
+      if (data.code !== 0 || !Array.isArray(data.minutes?.paragraphs)) throw new Error(`逐字稿读取失败：${data.message || data.code}，请确认页面已解锁并能浏览文字。`);
+      const batch = data.minutes.paragraphs;
+      const before = paragraphs.size;
+      for (const p of batch) paragraphs.set(String(p.pid),p);
+      btnApi.textContent = `⏳ 已读取 ${paragraphs.size} 段`;
+      if (data.more === false || data.more === 0) {
+        return extractSentences({minutes:{paragraphs:[...paragraphs.values()].sort((a,b)=>a.start_time-b.start_time)}})
+          .map(p => `${p.sp} ${normalizeTs(p.time)}\n${p.body}`).join('\n\n');
+      }
+      if (data.more !== true && data.more !== 1) throw new Error('接口未返回完整性标记，停止导出以避免遗漏。');
+      if (!batch.length || paragraphs.size === before) throw new Error('逐字稿分页没有进展，未导出不完整文件。');
+      // The page itself uses pid=last paragraph for continuation, not an offset.
+      url.searchParams.delete('start_pid');
+      url.searchParams.set('pid',String(batch[batch.length-1].pid));
+    }
+    throw new Error('逐字稿分页超过上限。');
+  }
   (function installHooks() {
+    try {
     const of = window.fetch;
     window.fetch = function (...args) {
       const p = of.apply(this, args);
@@ -77,10 +152,14 @@
       this.addEventListener('load', () => { try { tryCapture(this.__u, this.responseText); } catch (e) {} });
       return os.apply(this, arguments);
     };
+    } catch (error) {
+      console.warn('[腾讯会议下载器] 网络监听不可用；仍可使用页面数据直接导出', error);
+    }
   })();
 
   // ============ UI ============
   const wrap = document.createElement('div');
+  wrap.id = toolbarId;
   Object.assign(wrap.style, {
     position: 'fixed', top: '16px', right: '16px', zIndex: '2147483647',
     display: 'flex', flexDirection: 'column', gap: '8px', fontFamily: 'system-ui, sans-serif',
@@ -100,6 +179,16 @@
   }
   const btnAll = mkBtn('⬇ 下载全部(纪要/时间轴/逐字稿)', '#0052d9');
   const btnCur = mkBtn('⬇ 仅当前面板', '#595959');
+  const btnApi = mkBtn('⬇ 完整逐字稿（接口）', '#00875a');
+  btnApi.onclick = async () => {
+    btnAll.disabled = btnCur.disabled = btnApi.disabled = true;
+    try {
+      const text = await fetchTranscript();
+      if (!text) throw new Error('当前录制没有逐字稿文字。');
+      download(`${base()}-逐字稿.txt`, text);
+    } catch (error) { alert(error.message); }
+    finally { reset(); btnApi.disabled = false; btnApi.textContent = '⬇ 完整逐字稿（接口）'; }
+  };
   const reset = () => {
     btnAll.textContent = '⬇ 下载全部(纪要/时间轴/逐字稿)';
     btnCur.textContent = '⬇ 仅当前面板';
@@ -258,6 +347,7 @@
   }
 
   async function grab(type) {
+    if (type === '逐字稿') return await fetchTranscript();
     const panel = findPanel(type);
     if (!panel) return '';
     if (type === '逐字稿') return await scrapeTranscript(panel);
