@@ -24,8 +24,6 @@
 
 打开本仓库的 [`tencent-meeting-export.user.js`](./tencent-meeting-export.user.js)，点击 **Raw**；若 Tampermonkey 弹出安装页，确认版本为 **4.2.1** 后安装。未弹出时使用下面的手动安装方式。
 
-> 原作者仓库的安装链接对应原版，不包含本分支的改进。发布到自己的 Fork 前，请将脚本头部的 `@namespace`、`@homepageURL`、`@supportURL`、`@updateURL` 和 `@downloadURL` 改为自己的仓库地址；当前文件中的这些链接仍指向原仓库。
-
 ### 方式二：手动安装
 
 1. 浏览器安装 [Tampermonkey](https://www.tampermonkey.net/) 扩展（Chrome / Edge / Firefox 均可）
@@ -33,12 +31,6 @@
 3. 全选删除默认内容，把 [`tencent-meeting-export.user.js`](./tencent-meeting-export.user.js) 的全部内容粘贴进去
 4. `Ctrl + S` 保存
 5. 停用其他旧版本脚本，再刷新会议页面
-
-### Chrome：允许用户脚本运行
-
-Chrome 138 及以上版本，请打开 `chrome://extensions/` → **Tampermonkey → 详情 → 允许用户脚本（Allow User Scripts）**，并确认扩展的网站访问权限允许访问 `meeting.tencent.com`。设置后重新打开会议页面。参见 [Chrome 官方说明](https://developer.chrome.com/blog/chrome-userscript)。
-
-如果扩展菜单显示「脚本未被执行」，先检查此设置、脚本启用状态及网址匹配规则；此时尚未运行到下载按钮代码。
 
 ## 🚀 使用
 
@@ -78,7 +70,7 @@ Chrome 138 及以上版本，请打开 `chrome://extensions/` → **Tampermonkey
 |-|-|
 |`会议标题-纪要.txt`|AI 生成的会议摘要（会议主题、分点总结、待办等）|
 |`会议标题-时间轴.txt`|按时间分段的内容摘要|
-|`会议标题-逐字稿.txt`|完整逐字稿，按时间戳排序，`发言人 时间戳\\n正文` 格式|
+|`会议标题-逐字稿.txt`|完整逐字稿，按时间戳排序，`发言人 时间戳 正文` 格式|
 |`会议标题-当前面板.txt`|灰色按钮抓取的当前面板文本，完整性取决于页面加载及识别情况|
 
 逐字稿保留腾讯会议原始识别内容，不自动纠正转写错误。时间戳小于一小时显示 `mm:ss`，达到一小时显示 `h:mm:ss`。
